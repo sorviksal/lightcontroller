@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Controller</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<style>
+body { margin: 0; padding: 0; font-family: Arial, sans-serif; background-color: #1a1a2e; }
+</style>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState } = React;
+        const App = () => {
+            const [lightStatus, setLightStatus] = useState('off');
+            const [isLoading, setIsLoading] = useState(false);
+            const [message, setMessage] = useState('');
+
+            const controlLight = async (command) => {
+                setIsLoading(true);
+                setMessage('');
+                const url = `https://pamela-move-species-gallery.trycloudflare.com/${command}`;
+                try {
+                    const response = await fetch(url, {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        }
+                    });
+
+                    if (response.ok) {
+                        setLightStatus(command);
+                        setMessage(`Success: Light turned ${command.toUpperCase()}`);
+                    } else {
+                        setMessage(`Error: Device responded with status ${response.status}`);
+                    }
+                } catch (error) {
+                    console.error('Fetch error:', error);
+                    setMessage('Network Error: Check if your Cloudflare tunnel and IoT device are running.');
+                } finally {
+                    setIsLoading(false);
+                }
+            };
+
+            const styles = {
+                container: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', color: '#ffffff' },
+                card: { backgroundColor: '#16213e', padding: '40px', borderRadius: '15px', boxShadow: '0 10px 30px rgba(0,0,0,0.5)', textAlign: 'center' },
+                title: { margin: '0 0 20px 0', fontSize: '24px' },
+                bulb: { width: '100px', height: '100px', borderRadius: '50%', margin: '20px auto', backgroundColor: lightStatus === 'on' ? '#ffd700' : '#4a4a4a', boxShadow: lightStatus === 'on' ? '0 0 40px #ffd700' : 'none', transition: 'all 0.3s ease' },
+                buttonContainer: { display: 'flex', gap: '15px', justifyContent: 'center', marginTop: '20px' },
+                button: (type) => ({ padding: '12px 24px', fontSize: '16px', fontWeight: 'bold', border: 'none', borderRadius: '8px', cursor: isLoading ? 'not-allowed' : 'pointer', backgroundColor: type === 'on' ? '#4caf50' : '#f44336', color: 'white', opacity: isLoading ? 0.6 : 1, transition: 'opacity 0.2s' }),
+                message: { marginTop: '20px', fontSize: '14px', color: message.includes('Error') ? '#ff6b6b' : '#4ecd1e' }
+            };
+
+            return (
+                <div style={styles.container}>
+                    <div style={styles.card}>
+                        <h1 style={styles.title}>IoT Light Controller</h1>
+                        <div style={styles.bulb}></div>
+                        <p>Status: <strong>{lightStatus.toUpperCase()}</strong></p>
+                        <div style={styles.buttonContainer}>
+                            <button style={styles.button('on')} onClick={() => controlLight('on')} disabled={isLoading || lightStatus === 'on'}>
+                                {isLoading && lightStatus !== 'on' ? 'Turning On...' : 'Turn ON'}
+                            </button>
+                            <button style={styles.button('off')} onClick={() => controlLight('off')} disabled={isLoading || lightStatus === 'off'}>
+                                {isLoading && lightStatus !== 'off' ? 'Turning Off...' : 'Turn OFF'}
+                            </button>
+                        </div>
+                        {message && <p style={styles.message}>{message}</p>}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
